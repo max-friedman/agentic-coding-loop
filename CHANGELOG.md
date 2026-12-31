@@ -11,6 +11,21 @@ Versioning is [semantic](https://semver.org): MAJOR for a change to the protocol
 that existing state files or rounds must adapt to (1.0 renamed `NEEDS-MAX` to `NEEDS-OWNER`), MINOR for new capability, PATCH
 for wording and fixes.
 
+## [1.7.1] — 2026-12-31
+
+Four lessons from a two-week process audit after shifting from parallel worktrees to a single-lane autonomous loop.
+Docs and protocol guidance only; no hook or schema changes, so existing state files need nothing.
+
+**Added**
+- `docs/PRINCIPLES.md`: Principle 18 (*Guard the test pyramid, not just the test count*) — track UI/E2E test counts
+  alongside unit test counts and gate UI-touching rounds or milestones on real UI/E2E coverage. Extended Principles 13
+  (propagate clean skips `unchanged` to downstream consumers), 14 (don't apply multi-lane metadata sync splits to a
+  single-lane loop), and 17 (measure watchdog liveness by shipped output, not one orchestrator's lane ledger).
+- `LOOP.md`: §5 step 6 and `Test-pyramid drift` anti-pattern; §F *Roles* note on batching metadata syncs to milestone
+  boundaries in single-lane loops; §F *Red default branch* clean-skip propagation; §F *Watching and the human* watchdog
+  liveness from shipped output.
+- `docs/PARALLEL_LANES.md` §16: field notes for the four single-lane audit lessons and their mapping table row.
+
 ## [1.7.0] — 2026-11-23
 
 Cloud-first spawns and a budget for the build slot, fail-fast PR body checks and batch prelanding, and disk that stays

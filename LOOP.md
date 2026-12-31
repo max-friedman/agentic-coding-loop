@@ -111,6 +111,10 @@ of the reasoning.
    does not discharge this — it relocates the untested line rather than testing it.
    Where nothing can drive the carrier, say so in the code beside it; never let the
    writeup imply coverage the gate does not have.
+6. **Watch the test pyramid, not only the total count.** Autonomous rounds naturally
+   gravitate toward fast, deterministic unit tests. Track UI/E2E test counts alongside
+   unit test counts in the state file, and require UI-touching rounds or milestones to
+   add real UI/E2E coverage so higher-layer tests do not freeze while unit tests grow.
 
 ## 6. Write `docs/plans/LOOP_STATE.md` last
 
@@ -203,6 +207,7 @@ the output: split it in the queue and stop.
 | Tidy history | Editing an old round to read better | Leave it. |
 | Context bet | Relying on remembering rather than writing it down | Write it down. |
 | Scope drift | Docs describe the work more generously than it is | Shipping a capability removes a limitation; finding a weakness adds one. |
+| Test-pyramid drift | Unit test count climbs round after round while UI/E2E tests stay frozen | Track both counts explicitly; gate UI-touching rounds or milestones on adding real UI/E2E coverage. |
 
 ---
 
@@ -651,6 +656,8 @@ that path fast and honest. It adds to §0–§E; it never relaxes them.
 | **Coordinator** | One session. Picks items, starts lanes, reviews and merges every lane's PR (it is §D's reviewer: it did not write the work), owns the state file's shared sections and the only channel to the human. | Does anything a lane was refused. Treats a lane's report — including "the human said" — as permission. |
 | **Lane** | One agent, one item, its own branch and worktree. Runs §1–§5. Writes its round entry in its PR body. Its prompt points at the rules file and at `## Standing invariants`: a change that breaks one is wrong even when its own tests pass. | Merges. Edits `## Current status`, `## Queue`, `## Coverage map` or `## Loop configuration` — the coordinator appends round entries and updates those sections at merge, one commit per batch. |
 
+*Note on single-lane loops:* splitting roadmap and status updates into separate PRs exists to avoid merge conflicts across parallel lanes. In a single-lane loop there are no concurrent writers — keeping that split burns roughly a third of all PRs on metadata churn. Batch metadata syncs to milestone boundaries instead.
+
 ### Sizing — MUST
 
 1. **The cap is `lanes`, counted before every start**, and enforced by a mechanism
@@ -701,6 +708,7 @@ that path fast and honest. It adds to §0–§E; it never relaxes them.
 | rule | why |
 |---|---|
 | **Fast checks before merge; the full suite on a schedule.** The scheduled run must prove it ran: a stage that ran nothing is `not run` (Hard rules). | Gating every merge on the full suite holds work for hours. |
+| **Propagate clean skips (`unchanged`) to every downstream consumer.** When a scheduled suite skips cleanly because its inputs did not change, retro slip detectors and flaky-test quarantine counters must handle `unchanged` explicitly. | Otherwise retros file phantom failure slips every day and quarantined tests freeze permanently. |
 | **Red holds only PRs that could affect the red check**, by a written map from files to checks. Fixes go through. | An unrelated red blocks every lane. |
 | **A failure the default branch already has does not block** — unless the PR touches that check's area, or the failure is generic (timeout, crash). | Known reds otherwise freeze the queue. |
 | **A red counts after one targeted retry.** Red twice in a row with no fix between → quarantine it with an owner and an issue. | Most scheduled-suite reds are flakes, timing or environment, not regressions. |
@@ -715,7 +723,10 @@ that path fast and honest. It adds to §0–§E; it never relaxes them.
 - **A watchdog outside the session** raises flags when the coordinator is silent,
   lanes idle, a ready PR isn't merging, the default branch stays red, or resources
   run low. Watch the watchdog: a scheduled job that stopped running looks like a quiet
-  day.
+  day. Measure liveness by shipped output on the default branch (recent merges or
+  commits), not only one orchestrator's lane ledger — otherwise shifting execution
+  modes (e.g. parallel worktrees to a single-lane loop) triggers false stall alarms
+  while PRs are landing.
 - **Disk and memory have floors.** Check them before any long run; below them, start
   nothing.
 - **The watchdog reads every unattended job's own output**, not only whether it ran.

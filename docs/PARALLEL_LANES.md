@@ -679,6 +679,41 @@ what they did.*
   reports, then automated ones (simulated users, explorer runs), each group in approval order; automated reports still
   build when no report of the owner's waits.
 
+---
+
+## 16. After 1.7.0 — single-lane audit
+
+A two-week process audit after the project shifted from parallel worktrees to a single-lane autonomous loop surfaced
+four failure modes where multi-lane machinery or naive metrics broke down under sustained autonomous volume.
+
+### Watchdog liveness measures shipped output, not one ledger
+
+When the project moved from multi-lane worktrees to a single-lane autonomous loop, the watchdog stayed keyed to the old
+lane ledger and cried wolf ("stalled for 500+ hours") while 40–60 PRs/day were landing on the default branch. A
+watchdog should check shipped output — recent commits or merged PRs on the default branch — before declaring a stall,
+rather than assuming one orchestrator's ledger is the only writer.
+
+### Propagate clean skips (`unchanged`) to every downstream consumer
+
+Principle 13 separated `not run` from `pass` and `fail`. A scheduled nightly suite also has a fourth outcome: a **clean
+skip** (`unchanged`) when its inputs did not change since the last run. Recording `unchanged` in the suite's own report
+is not enough — every downstream consumer has to understand it too. Otherwise retro slip detection files phantom
+failure slips every day the suite skips cleanly, and flaky-test quarantine counters freeze permanently because
+quarantined tests never log a new pass.
+
+### Guard against test-pyramid drift
+
+Left to itself, an autonomous loop gravitates toward fast, deterministic unit tests. Across 170+ rounds, unit tests
+grew by +1,400 while UI/E2E tests stayed completely frozen. A headline test count hides that drift. Track UI/E2E test
+counts alongside unit test counts, and gate UI-touching rounds or milestones on adding real UI/E2E coverage.
+
+### Don't apply multi-lane metadata sync rules to a single-lane loop
+
+Splitting roadmap and status updates into standalone PRs prevents merge conflicts when several parallel lanes finish
+near the same time. In a single-lane loop there are no concurrent writers to conflict with — keeping the split rule
+burned roughly 30% of all PRs on pure metadata churn. Batch metadata syncs to milestone boundaries when running a single
+lane.
+
 ## Where each lesson went
 
 | lesson here | now in |
@@ -699,6 +734,7 @@ what they did.*
 | Invariants every lane reads, lane self-review (§14) | §F *Roles* and *The one way onto the default branch* |
 | Goal loops (§14) | §F *Goal loops*, opt-in and unproven |
 | Cloud first, the build-slot budget, fail-fast body checks, batch prelanding, throwaway caps, auto cleanup (§15) | [`hooks/`](../hooks) · the kit's `prelanding.py`, `throwaway_worktrees.py`, `worktree_gc.py`, `docs/process/landing.md` |
+| Watchdog liveness from shipped output; clean-skip propagation; test-pyramid drift; single-lane metadata batching (§16) | `LOOP.md` (§5, *Anti-patterns*, §F) · principles 13, 14, 17, 18 |
 | An owner's own feedback first; fixes auto-approve, screen changes go to the owner as before/after (§15) | Here only, until a second project runs a feedback loop. |
 | Spawning prompts, model tiers, thrift windows, retros, pauses, upgrades | Here only. Project practice, not yet a pattern across projects. |
 

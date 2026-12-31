@@ -1,6 +1,6 @@
 # Principles
 
-Seventeen rules. Each one names a specific failure it prevents. None of them are
+Eighteen rules. Each one names a specific failure it prevents. None of them are
 abstract — they were paid for.
 
 Rules 9 through 12 arrived differently from the rest: they came from projects
@@ -242,6 +242,13 @@ Both are principle 9 again: a status is a claim, and a claim with no run behind 
 is unverifiable. The fix is a mechanism, not care: every stage reports `ran` or `not
 run` explicitly, and a missing report is an alarm rather than a default.
 
+The same discipline applies to a fourth state: a **clean skip** (`unchanged`), when a
+scheduled suite intentionally skips because its inputs did not change. Every downstream
+consumer must understand `unchanged` explicitly — not just the suite's own report.
+Otherwise retro slip detection files phantom failure slips every day a suite skips
+cleanly, and flaky-test quarantine counters freeze permanently because quarantined tests
+never record a fresh pass.
+
 ## 14. Size everything to the path onto main
 
 With one agent, writing is the bottleneck. With several, it stops being one almost
@@ -263,6 +270,12 @@ and still saved nothing for weeks, because three separately reasonable rules —
 approval covers only the PRs it names, two PRs in one area never batch, overrides
 land alone — together kept nearly every PR out of every batch. A rule that keeps
 work apart has a cost even when it is right, so it has to say what it buys.
+
+The symmetric failure shows up when a project moves *down* to a single lane. Rules
+built to prevent merge conflicts across parallel lanes — such as splitting roadmap and
+status updates into standalone PRs — buy nothing when only one loop writes to the
+branch. Left in place, they burn roughly 30% of all PRs on pure metadata churn. In a
+single-lane loop, batch metadata syncs to milestone boundaries.
 
 ## 15. An independent reviewer reads real sources
 
@@ -322,9 +335,33 @@ that ran nothing is no verdict, and neither is a job that runs and fails identic
 every time. A failure only the human can fix — an expired credential — goes to them
 at once, because no amount of agent retrying will fix it.
 
+The inverse failure is a watchdog keyed only to one orchestrator's lane ledger. When a
+project shifts execution modes — from parallel worktrees to a single-lane autonomous
+loop — a ledger-only watchdog cries wolf ("stalled for 500+ hours") while 40–60 PRs
+a day are landing. Measure liveness by shipped output on the default branch, not by a
+single orchestrator's bookkeeping.
+
 *Rules 16 and 17 come from the same project's following week
 ([`PARALLEL_LANES.md` §14](PARALLEL_LANES.md#14-the-week-after-0130)), accepted by the
 owner directly in 0.14.0.*
+
+## 18. Guard the test pyramid, not just the test count
+
+Autonomous improvement loops naturally gravitate toward fast, deterministic unit tests.
+Every round that adds unit tests pushes the suite count up and leaves the gate green,
+while slower end-to-end and UI coverage quietly stops growing.
+
+The failure it prevents: **test-pyramid drift**. In a multi-week autonomous run of over
+170 rounds, unit tests grew by more than 1,400 while UI and end-to-end tests stayed
+completely frozen. The total test count looked like rising confidence, but nothing new
+was exercising the real user-facing paths.
+
+This is principle 12 at the suite level: a rising unit count does not prove the layers
+above it are still covered. Track UI/E2E test counts alongside unit test counts in the
+state file, and gate UI-touching rounds or milestones on adding real UI/E2E coverage.
+
+*Rule 18 and the 1.7.1 additions to rules 13, 14 and 17 come from a two-week process
+audit of the same project ([`PARALLEL_LANES.md` §16](PARALLEL_LANES.md#16-after-170--single-lane-audit)).*
 
 ---
 
